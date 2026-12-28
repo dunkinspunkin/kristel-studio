@@ -91,6 +91,26 @@
       try { history.replaceState(null, "", location.pathname); } catch (_) {}
     }
 
+    // iOS Add to Home Screen keeps ?gift=... from the Safari address bar but drops #gift=...
+    // so in Safari the gift token stays visible as ?gift=...
+    function keepGiftInUrl(token) {
+      try { history.replaceState(null, "", location.pathname + "?gift=" + encodeURIComponent(token)); } catch (_) {}
+    }
+
+    function syncGiftUrl(token, standalone) {
+      if (standalone) stripHash();
+      else if (token) keepGiftInUrl(token);
+    }
+
+    function rememberGiftToken(token) {
+      if (!token) return;
+      var c = readCache();
+      if (!c || !c.key || c.role === "admin") return;
+      if (c.giftToken === token) return;
+      c.giftToken = token;
+      writeCache(c);
+    }
+
     function readCache() {
       try {
         var raw = localStorage.getItem(UNLOCK_KEY);
@@ -138,7 +158,7 @@
               return;
             }
             writeCache({ key: dataA.key, role: "admin", syncToken: dataA.syncToken || "", adminToken: hashInfo.token });
-            if (standalone) stripHash();
+            stripHash();
             await decryptAndBoot(dataA.key);
           } catch (err) {
             setMsg("Connection Needed", "Could not reach the unlock server. Check your internet and try again.", "");
@@ -148,7 +168,8 @@
 
         if (hashInfo && hashInfo.kind === "gift") {
           if (cached && cached.key && cached.role === "recipient") {
-            if (standalone) stripHash();
+            rememberGiftToken(hashInfo.token);
+            syncGiftUrl(hashInfo.token, standalone);
             try {
               await decryptAndBoot(cached.key);
               return;
@@ -170,8 +191,8 @@
               }
               return;
             }
-            writeCache({ key: dataG.key, role: "recipient", syncToken: dataG.syncToken || "" });
-            if (standalone) stripHash();
+            writeCache({ key: dataG.key, role: "recipient", syncToken: dataG.syncToken || "", giftToken: hashInfo.token });
+            syncGiftUrl(hashInfo.token, standalone);
             await decryptAndBoot(dataG.key);
           } catch (err) {
             setMsg("Connection Needed", "Connect to the internet once to unlock your gift.", "");
@@ -181,6 +202,11 @@
 
         if (cached && cached.key) {
           try {
+            if (!standalone && cached.role === "recipient" && cached.giftToken) {
+              keepGiftInUrl(cached.giftToken);
+            } else if (standalone && (location.search || location.hash)) {
+              stripHash();
+            }
             await decryptAndBoot(cached.key);
             return;
           } catch (_) {}
