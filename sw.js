@@ -1,5 +1,5 @@
 // Service worker for "Kristel": seamless auto-updates and offline shell.
-const SW_VERSION = 'v20261228-coo199';
+const SW_VERSION = 'v20261230-tidy';
 const CACHE_NAME = 'kristel-studio-shell-' + SW_VERSION;
 const SHELL_ASSETS = [
   './',
