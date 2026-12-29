@@ -1,5 +1,5 @@
 // Service worker for "Kristel": seamless auto-updates and offline shell.
-const SW_VERSION = 'v20261230-tidy';
+const SW_VERSION = 'v20261230-qafix';
 const CACHE_NAME = 'kristel-studio-shell-' + SW_VERSION;
 const SHELL_ASSETS = [
   './',
@@ -22,7 +22,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('kristel-studio-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
